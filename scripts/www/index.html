@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6b4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>竹签计算器</title>
+  <style>
+    :root {
+      --green: #2f6b4f;
+      --green-dark: #24543e;
+      --green-soft: #eef7f1;
+      --text: #1f2a24;
+      --muted: #718078;
+      --line: #dfe7e1;
+      --bg: #f5f8f5;
+      --danger: #b44234;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.45;
+      padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 12px 12px 0;
+    }
+    header {
+      display: none;
+    }
+    .ver {
+      text-align: center;
+      font-size: 11px;
+      color: #b3b3b3;
+      margin: 14px 0 6px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e6ede7;
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--green-dark);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 16px;
+      color: var(--text);
+      background: #fbfdfb;
+      outline: none;
+      scroll-margin: 110px 0 130px;
+    }
+    input:focus, select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(47,107,79,.12);
+      background: #fff;
+    }
+    input[readonly] {
+      background: #eef3ef;
+      color: #4d6b5b;
+      border-style: dashed;
+      font-weight: 700;
+    }
+    input[readonly]:focus {
+      box-shadow: none;
+      border-color: var(--line);
+      background: #eef3ef;
+    }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .field { margin-bottom: 9px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: #edf2ee;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 9px;
+    }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      min-height: 38px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .segmented button.active {
+      background: #fff;
+      color: var(--green-dark);
+      box-shadow: 0 2px 8px rgba(31,42,36,.08);
+    }
+
+    .result {
+      background: var(--green-soft);
+      border-left: 4px solid var(--green);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 11px;
+      font-size: 14px;
+    }
+    .result .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .result .row + .row { margin-top: 4px; }
+    .result b { color: var(--green-dark); }
+    .single {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed #cfe0d5;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .single b { color: var(--green-dark); }
+
+    .btn {
+      width: 100%;
+      min-height: 42px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    .btn.secondary {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #e6c5c0;
+    }
+    .tip {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .base-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf1ed;
+      font-size: 14px;
+    }
+    .base-item:last-child { border-bottom: 0; }
+    .base-name { font-weight: 800; color: var(--green-dark); }
+    .tag {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: 1px;
+    }
+    .tag-white { background: #eef3ea; color: #6b7c5c; }
+    .tag-carbon { background: #f3e8dd; color: #96603a; }
+    .base-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .del {
+      border: 1px solid #e6c5c0;
+      background: #fff7f5;
+      color: var(--danger);
+      border-radius: 9px;
+      min-height: 34px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 10px;
+      font-size: 14px;
+    }
+
+    .history-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #edf1ed;
+      font-size: 13px;
+    }
+    .history-item:last-child { border-bottom: 0; }
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .history-name { font-weight: 800; color: var(--green-dark); }
+    .history-time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .history-sub { color: var(--muted); margin-top: 2px; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(255,255,255,.98);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 30;
+    }
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 58px;
+    }
+    .nav-btn.active { color: var(--green-dark); font-weight: 800; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 82px;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(31,42,36,.92);
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s;
+      z-index: 50;
+      max-width: 88%;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 360px) {
+      .grid2 { gap: 7px; }
+      header h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+    </header>
+
+    <!-- 设置页 -->
+    <section id="page-settings" class="page active">
+      <div class="card">
+        <h2>录入基准规格</h2>
+        <div class="field">
+          <label>类型</label>
+          <div class="segmented" id="baseTypeGroup">
+            <button type="button" data-type="白签" class="active">白签</button>
+            <button type="button" data-type="碳化">碳化</button>
+          </div>
+          <input id="baseType" type="hidden" value="白签">
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>直径 mm</label>
+            <input id="baseD" type="number" step="0.1" inputmode="decimal" placeholder="2.5">
+          </div>
+          <div class="field">
+            <label>长度 cm</label>
+            <input id="baseL" type="number" step="0.1" inputmode="decimal" placeholder="25">
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>实测根数</label>
+            <input id="baseCount" type="number" step="1" inputmode="numeric" placeholder="例如：100">
+          </div>
+          <div class="field">
+            <label>实测总重</label>
+            <input id="baseTotalW" type="number" step="0.01" inputmode="decimal" placeholder="例如：137">
+          </div>
+        </div>
+        <div class="field">
+          <label>总重单位</label>
+          <select id="baseUnit">
+            <option value="g">克</option>
+            <option value="kg">公斤</option>
+            <option value="jin">斤</option>
+          </select>
+        </div>
+        <div id="basePreview" class="result" style="margin-top:10px;margin-bottom:0;display:none"></div>
+        <button id="saveBaseBtn" class="btn" type="button">保存基准</button>
+        <p class="tip">称的是很多根就填实测根数和总重；如果只称一根，根数填 1。同一粗细、不同长度按长度比例自动换算。</p>
+      </div>
+
+      <div class="card">
+        <h2>已保存基准</h2>
+        <div id="baseList"></div>
+      </div>
+      <p class="ver">本地单文件版 · 更新 2026-12-14</p>
+    </section>
+
+    <!-- 计算页 -->
+    <section id="page-calc" class="page">
+      <div class="card">
+        <div class="result">
+          <div class="row"><span>根数</span><b id="outCount">0 根</b></div>
+          <div class="row"><span>总克重</span><b id="outGram">0 g</b></div>
+          <div class="row"><span>折合斤数</span><b id="outJin">0 斤</b></div>
+          <div class="row"><span>折合公斤</span><b id="outKg">0 kg</b></div>
+          <div class="single">推算单根重量：<b id="singleW">0 g</b></div>
+        </div>
+
+        <div class="segmented">
+          <button type="button" data-mode="count" class="active">按根数算</button>
+          <button type="button" data-mode="kg">按公斤算</button>
+        </div>
+
+        <div class="field">
+          <label id="valueLabel">输入根数</label>
+          <input id="valueInput" type="number" step="1" inputmode="numeric" placeholder="输入根数">
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>目标长度 cm</label>
+            <input id="targetL" type="number" step="0.1" inputmode="decimal" list="lengthList" placeholder="如 35">
+            <datalist id="lengthList">
+              <option value="25"></option>
+              <option value="30"></option>
+              <option value="33"></option>
+              <option value="35"></option>
+              <option value="40"></option>
+              <option value="45"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label>选择基准</label>
+            <select id="baseSelect"></select>
+          </div>
+        </div>
+
+        <button id="saveRecordBtn" class="btn" type="button">保存到历史记录</button>
+        <p class="tip">选“按根数算”就只填根数，选“按公斤算”就只填公斤，另一个自动算出来。</p>
+      </div>
+    </section>
+
+    <!-- 历史记录页 -->
+    <section id="page-history" class="page">
+      <div class="card">
+        <h2>历史记录</h2>
+        <div id="historyList"></div>
+        <button id="clearHistoryBtn" class="btn secondary" type="button">清空记录</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="settings">设置</button>
+    <button type="button" class="nav-btn" data-tab="calc">计算</button>
+    <button type="button" class="nav-btn" data-tab="history">记录</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const BASE_KEY = 'qianqian_bases_v1';
+    const RECORD_KEY = 'qianqian_records_v1';
+
+    const $ = (id) => document.getElementById(id);
+    let toastTimer = null;
+    let lastMode = 'count';
+
+    function loadData(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function saveData(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    let bases = loadData(BASE_KEY, []);
+    let records = loadData(RECORD_KEY, []);
+
+    function showToast(message) {
+      const toast = $('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    function num(value) {
+      const n = parseFloat(value);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+
+    function fmt(value, digits = 2) {
+      if (!Number.isFinite(value)) return '0';
+      return value.toLocaleString('zh-CN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function unitLabel(unit) {
+      if (unit === 'kg') return '公斤';
+      if (unit === 'jin') return '斤';
+      return '克';
+    }
+
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach((page) => {
+        page.classList.toggle('active', page.id === 'page-' + tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function typeTag(type) {
+      const t = type || '白签';
+      const cls = t === '碳化' ? 'tag-carbon' : 'tag-white';
+      return '<span class="tag ' + cls + '">' + esc(t) + '</span>';
+    }
+
+    function renderBaseList() {
+      const wrap = $('baseList');
+      if (!bases.length) {
+        wrap.innerHTML = '<div class="empty">还没有基准，先在上面录入一个。</div>';
+        return;
+      }
+
+      wrap.innerHTML = bases.map((base, index) => {
+        const measured = base.count && base.totalW
+          ? '实测 ' + fmt(base.count, 0) + '根 / ' + fmt(base.totalW, 2) + unitLabel(base.unit) + '｜'
+          : '';
+        return (
+          '<div class="base-item">' +
+            '<div>' +
+              '<div class="base-name">' + esc(base.name) + typeTag(base.type) + '</div>' +
+              '<div class="base-meta">直径 ' + esc(base.d) + 'mm｜长度 ' + esc(base.l) + 'cm｜' + measured + fmt(base.w, 3) + 'g/根</div>' +
+            '</div>' +
+            '<button type="button" class="del" data-index="' + index + '">删除</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderBaseSelect() {
+      const select = $('baseSelect');
+      if (!bases.length) {
+        select.innerHTML = '<option value="">请先到设置页录入基准</option>';
+        return;
+      }
+
+      const prev = select.value;
+      const groups = ['白签', '碳化'];
+      let html = '';
+
+      groups.forEach((type) => {
+        const list = bases.filter((base) => (base.type || '白签') === type);
+        if (!list.length) return;
+        html += '<optgroup label="' + type + '">';
+        list.forEach((base) => {
+          html += '<option value="' + esc(base.id) + '">' + esc(base.name) + '｜' + fmt(base.w, 3) + 'g/根</option>';
+        });
+        html += '</optgroup>';
+      });
+
+      const other = bases.filter((base) => groups.indexOf(base.type || '白签') === -1);
+      if (other.length) {
+        html += '<optgroup label="其他">';
+        other.forEach((base) => {
+          html += '<option value="' + esc(base.id) + '">' + esc(base.name) + '</option>';
+        });
+        html += '</optgroup>';
+      }
+
+      select.innerHTML = html;
+      if (prev) select.value = prev;
+    }
+
+    function currentBase() {
+      const id = $('baseSelect').value;
+      return bases.find((base) => base.id === id) || null;
+    }
+
+    function renderHistory() {
+      const wrap = $('historyList');
+      if (!records.length) {
+        wrap.innerHTML = '<div class="empty">还没有计算记录。</div>';
+        return;
+      }
+
+      wrap.innerHTML = records.map((record) => {
+        return (
+          '<div class="history-item">' +
+            '<div class="history-top">' +
+              '<span class="history-name">' + esc(record.baseName) + typeTag(record.type) + '</span>' +
+              '<span class="history-time">' + esc(record.time) + '</span>' +
+            '</div>' +
+            '<div>长度 ' + esc(record.targetL) + 'cm｜根数 ' + esc(record.count) + '｜' + esc(record.jin) + '斤</div>' +
+            '<div class="history-sub">单根约 ' + esc(record.singleW) + 'g</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function setInputMode(mode, keepValue) {
+      const prev = num($('valueInput').value);
+      const prevMode = lastMode;
+      lastMode = mode;
+
+      document.querySelectorAll('#page-calc .segmented button').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+
+      const isCount = mode === 'count';
+      $('valueInput').step = isCount ? '1' : '0.001';
+      $('valueInput').setAttribute('inputmode', isCount ? 'numeric' : 'decimal');
+      $('valueInput').placeholder = isCount ? '输入根数' : '输入公斤';
+      $('valueLabel').textContent = isCount ? '输入根数（根）' : '输入公斤（kg）';
+
+      if (keepValue && prev != null && prevMode !== mode) {
+        const base = currentBase();
+        const targetL = num($('targetL').value);
+        const singleW = base && targetL && base.l ? base.w * targetL / base.l : 0;
+        if (singleW > 0) {
+          const grams = prevMode === 'count' ? prev * singleW : prev * 1000;
+          const next = mode === 'count' ? grams / singleW : grams / 1000;
+          $('valueInput').value = fmt(next, mode === 'count' ? 2 : 3);
+        }
+      }
+    }
+
+    function calculate() {
+      const base = currentBase();
+      const targetL = num($('targetL').value);
+      const value = num($('valueInput').value);
+
+      let singleW = 0;
+      if (base && targetL && base.l) {
+        singleW = base.w * targetL / base.l;
+      }
+
+      $('singleW').textContent = fmt(singleW, 4) + ' g';
+
+      let totalG = 0;
+      let finalCount = null;
+
+      if (value != null) {
+        if (lastMode === 'kg') {
+          totalG = value * 1000;
+          finalCount = singleW > 0 ? totalG / singleW : null;
+        } else {
+          finalCount = value;
+          totalG = singleW > 0 ? value * singleW : 0;
+        }
+      }
+
+      $('outCount').textContent = finalCount != null ? fmt(finalCount, 0) + ' 根' : '0 根';
+      $('outGram').textContent = fmt(totalG, 2) + ' g';
+      $('outJin').textContent = fmt(totalG / 500, 3) + ' 斤';
+      $('outKg').textContent = fmt(totalG / 1000, 3) + ' kg';
+    }
+
+    function updateBasePreview() {
+      const count = num($('baseCount').value);
+      const total = num($('baseTotalW').value);
+      const unit = $('baseUnit').value;
+      const preview = $('basePreview');
+
+      if (!count || !total) {
+        preview.style.display = 'none';
+        preview.innerHTML = '';
+        return;
+      }
+
+      const totalG = unit === 'kg' ? total * 1000 : unit === 'jin' ? total * 500 : total;
+      const w = totalG / count;
+
+      preview.style.display = 'block';
+      preview.innerHTML =
+        '<div class="row"><span>折算单根重量</span><b>' + fmt(w, 4) + ' g</b></div>' +
+        '<div class="row"><span>这批总重</span><b>' + fmt(totalG / 500, 2) + ' 斤 / ' + fmt(totalG / 1000, 3) + ' kg</b></div>';
+    }
+
+    function addBase() {
+      const d = num($('baseD').value);
+      const l = num($('baseL').value);
+      const count = num($('baseCount').value);
+      const totalW = num($('baseTotalW').value);
+      const unit = $('baseUnit').value;
+      const type = $('baseType').value;
+
+      if (!d || !l || !count || !totalW) {
+        showToast('请把直径、长度、实测根数和总重填完整');
+        return;
+      }
+
+      const totalG = unit === 'kg' ? totalW * 1000 : unit === 'jin' ? totalW * 500 : totalW;
+      const w = totalG / count;
+      const name = d + '×' + l;
+      const existing = bases.find((base) => Number(base.d) === d
+        && Number(base.l) === l
+        && (base.type || '白签') === type);
+
+      if (existing) {
+        existing.w = w;
+        existing.count = count;
+        existing.totalW = totalW;
+        existing.unit = unit;
+        existing.name = name;
+        existing.type = type;
+      } else {
+        bases.unshift({
+          id: 'b_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          d,
+          l,
+          w,
+          count,
+          totalW,
+          unit,
+          type,
+          name
+        });
+      }
+
+      saveData(BASE_KEY, bases);
+      renderBaseList();
+      renderBaseSelect();
+      calculate();
+
+      $('baseD').value = '';
+      $('baseL').value = '';
+      $('baseCount').value = '';
+      $('baseTotalW').value = '';
+      $('baseUnit').value = 'g';
+      updateBasePreview();
+      showToast('基准已保存（' + type + '）');
+    }
+
+    function deleteBase(index) {
+      const base = bases[index];
+      if (!base) return;
+      if (!confirm('确定删除 ' + base.name + ' 吗？')) return;
+      bases.splice(index, 1);
+      saveData(BASE_KEY, bases);
+      renderBaseList();
+      renderBaseSelect();
+      calculate();
+    }
+
+    function saveRecord() {
+      const base = currentBase();
+      const targetL = num($('targetL').value);
+      const value = num($('valueInput').value);
+
+      if (!base) {
+        showToast('请先在设置页保存基准');
+        switchTab('settings');
+        return;
+      }
+      if (!targetL) {
+        showToast('请输入目标长度');
+        return;
+      }
+      if (!value) {
+        showToast(lastMode === 'kg' ? '请输入公斤数' : '请输入根数');
+        return;
+      }
+
+      const singleW = base.w * targetL / base.l;
+      const totalG = lastMode === 'kg' ? value * 1000 : value * singleW;
+      const finalCount = singleW > 0 ? totalG / singleW : 0;
+
+      records.unshift({
+        time: new Date().toLocaleString('zh-CN', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        }),
+        baseName: base.name,
+        type: base.type || '白签',
+        targetL,
+        count: fmt(finalCount, 2),
+        jin: fmt(totalG / 500, 3),
+        singleW: fmt(singleW, 4)
+      });
+
+      if (records.length > 50) records = records.slice(0, 50);
+      saveData(RECORD_KEY, records);
+      renderHistory();
+      showToast('已保存到历史记录');
+      switchTab('history');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('saveBaseBtn').addEventListener('click', addBase);
+
+      ['baseD', 'baseL', 'baseCount', 'baseTotalW'].forEach((id) => {
+        $(id).addEventListener('input', updateBasePreview);
+      });
+      $('baseUnit').addEventListener('change', updateBasePreview);
+
+      document.querySelectorAll('#baseTypeGroup button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#baseTypeGroup button').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          $('baseType').value = btn.dataset.type;
+        });
+      });
+
+      $('baseList').addEventListener('click', (event) => {
+        const btn = event.target.closest('.del');
+        if (!btn) return;
+        deleteBase(Number(btn.dataset.index));
+      });
+
+      $('baseSelect').addEventListener('change', calculate);
+      $('targetL').addEventListener('input', calculate);
+      $('valueInput').addEventListener('input', calculate);
+
+      document.querySelectorAll('#page-calc .segmented button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setInputMode(btn.dataset.mode, true);
+          calculate();
+        });
+      });
+
+      $('saveRecordBtn').addEventListener('click', saveRecord);
+
+      $('clearHistoryBtn').addEventListener('click', () => {
+        if (!records.length) return;
+        if (!confirm('确定清空全部历史记录吗？')) return;
+        records = [];
+        saveData(RECORD_KEY, records);
+        renderHistory();
+        showToast('历史记录已清空');
+      });
+
+      document.addEventListener('focusin', (event) => {
+        if (event.target.matches('input, select')) {
+          setTimeout(() => {
+            event.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }, 260);
+        }
+      });
+    }
+
+    function init() {
+      bindEvents();
+      renderBaseList();
+      renderBaseSelect();
+      renderHistory();
+      setInputMode('count');
+      calculate();
+    }
+
+    init();
+  </script>
+</body>
+</html>
